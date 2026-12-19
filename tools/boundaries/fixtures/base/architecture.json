@@ -1,0 +1,13 @@
+{
+  "source_roots": ["src/app"],
+  "ignore": ["src/app/__init__.py"],
+  "modules": {
+    "alpha": {"paths": ["src/app/alpha"], "public_entry": "src/app/alpha/__init__.py", "may_depend_on": ["beta"], "decisions": ["D-0001"]},
+    "beta": {"paths": ["src/app/beta"], "public_entry": "src/app/beta/__init__.py", "may_depend_on": [], "decisions": ["D-0001"]},
+    "gamma": {"paths": ["src/app/gamma"], "public_entry": "src/app/gamma/__init__.py", "may_depend_on": [], "decisions": ["D-0001"]}
+  },
+  "rules": [
+    {"id": "BOUNDARY-001", "from": "alpha", "to": "gamma", "why": "Test reason.", "instead": "Test route.", "decision": "D-0001"}
+  ],
+  "exceptions": []
+}

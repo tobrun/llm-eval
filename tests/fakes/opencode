@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Replay the events that OpenCode 2.6.4 gave in real runs. The prompt selects the behavior."""
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+VERSION = "2.6.4"
+
+
+def emit(kind: str, **part: object) -> None:
+    print(json.dumps({"type": kind, "part": {"messageID": "msg_1", **part}}), flush=True)
+
+
+def finish() -> None:
+    emit("step_finish", tokens={"input": 100, "output": 10, "reasoning": 5})
+
+
+def main() -> int:
+    if sys.argv[1:] == ["--version"]:
+        print(f"opencode v{VERSION}")
+        return 0
+    prompt = sys.argv[-1]
+    emit("step_start")
+    if "FAKE:solve" in prompt:
+        Path("answer.txt").write_text("42\n")
+        emit("text", text="\n\nThe answer is 42.")
+    elif "FAKE:wrong" in prompt:
+        Path("answer.txt").write_text("41\n")
+        emit("text", text="The answer is 41.")
+    elif "FAKE:inspect" in prompt:
+        config = Path.home() / ".config/opencode/opencode.json"
+        report = {
+            "environment": dict(os.environ),
+            "arguments": sys.argv[1:],
+            "config": json.loads(config.read_text()),
+            "files": sorted(p.name for p in Path().iterdir()),
+        }
+        emit("text", text=json.dumps(report))
+    elif "FAKE:loop" in prompt:
+        subprocess.Popen(["sleep", "97531"])
+        finish()
+        emit("step_start")
+        time.sleep(600)
+    elif "FAKE:background" in prompt:
+        Path("answer.txt").write_text("42\n")
+        finish()
+        emit("background_wait")
+        time.sleep(600)
+    elif "FAKE:down" in prompt:
+        emit("retry")
+        time.sleep(600)
+    elif "FAKE:error" in prompt:
+        print(json.dumps({"type": "error", "error": {"type": "provider.invalid-request"}}))
+        return 1
+    finish()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

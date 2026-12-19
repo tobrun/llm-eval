@@ -1,0 +1,225 @@
+{
+  "schema": "orchestrate-architecture/v1",
+  "default_dependency_policy": "deny",
+  "source_roots": [
+    "src/llm_eval"
+  ],
+  "ignore": [
+    "src/llm_eval/__init__.py"
+  ],
+  "modules": {
+    "core": {
+      "purpose": "Shared types and fixed rules that each other module can use.",
+      "paths": [
+        "src/llm_eval/core"
+      ],
+      "public_entry": "src/llm_eval/core/__init__.py",
+      "may_depend_on": [],
+      "decisions": [
+        "D-0021"
+      ]
+    },
+    "scenarios": {
+      "purpose": "Loads, validates, and hashes the scenarios that the user writes.",
+      "paths": [
+        "src/llm_eval/scenarios"
+      ],
+      "public_entry": "src/llm_eval/scenarios/__init__.py",
+      "may_depend_on": [
+        "core"
+      ],
+      "decisions": [
+        "D-0021",
+        "D-0030"
+      ]
+    },
+    "harness": {
+      "purpose": "Runs one prompt with one model through OpenCode in isolation.",
+      "paths": [
+        "src/llm_eval/harness"
+      ],
+      "public_entry": "src/llm_eval/harness/__init__.py",
+      "may_depend_on": [
+        "core"
+      ],
+      "decisions": [
+        "D-0021",
+        "D-0022"
+      ]
+    },
+    "scoring": {
+      "purpose": "Gives a verdict on the evidence of one attempt.",
+      "paths": [
+        "src/llm_eval/scoring"
+      ],
+      "public_entry": "src/llm_eval/scoring/__init__.py",
+      "may_depend_on": [
+        "core"
+      ],
+      "decisions": [
+        "D-0010",
+        "D-0021"
+      ]
+    },
+    "history": {
+      "purpose": "Owns the results and the private run folders.",
+      "paths": [
+        "src/llm_eval/history"
+      ],
+      "public_entry": "src/llm_eval/history/__init__.py",
+      "may_depend_on": [
+        "core"
+      ],
+      "decisions": [
+        "D-0021",
+        "D-0029"
+      ]
+    },
+    "report": {
+      "purpose": "Turns the history into the progress view.",
+      "paths": [
+        "src/llm_eval/report"
+      ],
+      "public_entry": "src/llm_eval/report/__init__.py",
+      "may_depend_on": [
+        "core"
+      ],
+      "decisions": [
+        "D-0021",
+        "D-0024"
+      ]
+    },
+    "cli": {
+      "purpose": "Connects the modules and owns the run sequence.",
+      "paths": [
+        "src/llm_eval/cli"
+      ],
+      "public_entry": "src/llm_eval/cli/__init__.py",
+      "may_depend_on": [
+        "core",
+        "scenarios",
+        "harness",
+        "scoring",
+        "history",
+        "report"
+      ],
+      "decisions": [
+        "D-0021"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "BOUNDARY-001",
+      "from": "harness",
+      "to": "scenarios",
+      "why": "The harness must not know the check, because it could then leak the check to the model.",
+      "instead": "Let cli pass the prompt, the workspace, and the time limit to harness.run.",
+      "decision": "D-0022"
+    },
+    {
+      "id": "BOUNDARY-002",
+      "from": "scoring",
+      "to": "harness",
+      "why": "OpenCode must have one entry point, so that each run has the same isolation.",
+      "instead": "Let scoring prepare a request, let cli run it through harness.run, and let scoring read the answer.",
+      "decision": "D-0022"
+    },
+    {
+      "id": "BOUNDARY-003",
+      "from": "harness",
+      "to": "scoring",
+      "why": "A run must end before its verdict starts.",
+      "instead": "Return a core.Run, and let cli pass its evidence to scoring.score.",
+      "decision": "D-0022"
+    },
+    {
+      "id": "BOUNDARY-004",
+      "from": "report",
+      "to": "harness",
+      "why": "A report must never start a run.",
+      "instead": "Read core types that cli passes to the report functions.",
+      "decision": "D-0021"
+    },
+    {
+      "id": "BOUNDARY-005",
+      "from": "report",
+      "to": "history",
+      "why": "A report must not be able to change the history.",
+      "instead": "Let cli load the attempts and pass them to the report functions.",
+      "decision": "D-0021"
+    },
+    {
+      "id": "BOUNDARY-006",
+      "from": "scoring",
+      "to": "history",
+      "why": "Only cli decides when a verdict becomes a permanent result.",
+      "instead": "Return the outcome, and let cli call history.add_attempt.",
+      "decision": "D-0021"
+    }
+  ],
+  "exceptions": [],
+  "invariants": [
+    {
+      "id": "INV-001",
+      "forbids": "Starting a process, through subprocess, multiprocessing, pty, asyncio subprocesses, or the process functions of os.",
+      "allowed_in": [
+        "src/llm_eval/harness/*",
+        "src/llm_eval/scoring/*"
+      ],
+      "why": "Runs have no sandbox, so each place that starts a process needs a security review.",
+      "instead": "Call harness.run for OpenCode or scoring.score for a check, through cli.",
+      "decision": "D-0033",
+      "fixture": "tools/boundaries/fixtures/invariants/inv-001.py"
+    },
+    {
+      "id": "INV-002",
+      "forbids": "Importing a module dynamically, through importlib, runpy, __import__, exec, or eval.",
+      "allowed_in": [],
+      "why": "The boundary checker cannot see a dynamic import.",
+      "instead": "Write a static import of the public entry of a permitted module.",
+      "decision": "D-0033",
+      "fixture": "tools/boundaries/fixtures/invariants/inv-002.py"
+    }
+  ],
+  "risk": [
+    {
+      "id": "RISK-001",
+      "capability": "unsandboxed model execution",
+      "paths": [
+        "src/llm_eval/harness"
+      ],
+      "why": "A model runs commands with the file access of the user, so an isolation defect can expose or delete private data.",
+      "decision": "D-0017"
+    },
+    {
+      "id": "RISK-002",
+      "capability": "execution of model code by a check",
+      "paths": [
+        "src/llm_eval/scoring"
+      ],
+      "why": "A check can run code that the model wrote.",
+      "decision": "D-0033"
+    },
+    {
+      "id": "RISK-003",
+      "capability": "permanent public results",
+      "paths": [
+        "src/llm_eval/history",
+        "results/history.jsonl"
+      ],
+      "why": "The history cannot be made again, and each field in it becomes public.",
+      "decision": "D-0029"
+    },
+    {
+      "id": "RISK-004",
+      "capability": "continuous integration",
+      "paths": [
+        ".github/workflows"
+      ],
+      "why": "A workflow change can disable the authoritative gate.",
+      "decision": "D-0033"
+    }
+  ],
+  "suppressions": []
+}

@@ -1,0 +1,11 @@
+.DS_Store
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+# Transcripts and output files can hold private data (D-0018).
+/runs/
+# Server addresses are private (D-0023).
+/servers.local.toml
+/.claude/settings.local.json

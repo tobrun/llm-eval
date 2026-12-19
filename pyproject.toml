@@ -1,0 +1,36 @@
+[project]
+name = "llm-eval"
+version = "0.1.0"
+description = "A personal benchmark that shows the progress of local language models"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+llm-eval = "llm_eval.cli:main"
+
+[dependency-groups]
+dev = ["mypy", "pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_eval"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [".orchestrate", ".claude", "scenarios", "runs", "tools/boundaries/fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PTH", "C4", "RET"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "tools"]
+exclude = ["tools/boundaries/fixtures/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

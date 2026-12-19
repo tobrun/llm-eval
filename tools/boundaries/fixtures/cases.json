@@ -1,0 +1,104 @@
+[
+  {
+    "name": "direct import of a forbidden module",
+    "path": "src/app/alpha/x.py",
+    "source": "from app.gamma import thing\n",
+    "expect": "BOUNDARY-001"
+  },
+  {
+    "name": "forbidden module as a name of the package",
+    "path": "src/app/alpha/x.py",
+    "source": "from app import gamma\n",
+    "expect": "BOUNDARY-001"
+  },
+  {
+    "name": "import past the public entry",
+    "path": "src/app/alpha/x.py",
+    "source": "from app.beta.internal import SECRET\n",
+    "expect": "BOUNDARY-ENTRY"
+  },
+  {
+    "name": "internal file as an imported name",
+    "path": "src/app/alpha/x.py",
+    "source": "from app.beta import internal\n",
+    "expect": "BOUNDARY-ENTRY"
+  },
+  {
+    "name": "aliased import",
+    "path": "src/app/alpha/x.py",
+    "source": "import app.gamma.inner as beta\n",
+    "expect": "BOUNDARY-001"
+  },
+  {
+    "name": "relative path to a forbidden module",
+    "path": "src/app/alpha/x.py",
+    "source": "from ..gamma import inner\n",
+    "expect": "BOUNDARY-001"
+  },
+  {
+    "name": "re-export through a permitted module",
+    "path": "src/app/beta/__init__.py",
+    "source": "from app.gamma import inner\n\n__all__ = [\"inner\"]\n",
+    "expect": "BOUNDARY-DENY"
+  },
+  {
+    "name": "import inside a function",
+    "path": "src/app/alpha/x.py",
+    "source": "def f():\n    import app.gamma\n",
+    "expect": "BOUNDARY-001"
+  },
+  {
+    "name": "file outside each module",
+    "path": "src/app/stray.py",
+    "source": "X = 1\n",
+    "expect": "BOUNDARY-UNCLASSIFIED"
+  },
+  {
+    "name": "import of a file that does not exist",
+    "path": "src/app/alpha/x.py",
+    "source": "import app.missing\n",
+    "expect": "BOUNDARY-UNRESOLVED"
+  },
+  {
+    "name": "star import of the package root",
+    "path": "src/app/alpha/x.py",
+    "source": "from app import *\n",
+    "expect": "BOUNDARY-UNRESOLVED"
+  },
+  {
+    "name": "syntax error",
+    "path": "src/app/alpha/x.py",
+    "source": "def f(:\n",
+    "expect": "BOUNDARY-PARSE"
+  },
+  {
+    "name": "permitted module through its entry",
+    "path": "src/app/alpha/x.py",
+    "source": "from app.beta import VALUE\n",
+    "expect": null
+  },
+  {
+    "name": "local name that resembles a module",
+    "path": "src/app/alpha/x.py",
+    "source": "gamma = 1\nprint(gamma)\n",
+    "expect": null
+  },
+  {
+    "name": "text that contains a forbidden path",
+    "path": "src/app/alpha/x.py",
+    "source": "# from app.gamma import inner\nX = \"import app.gamma\"\n",
+    "expect": null
+  },
+  {
+    "name": "import inside one module",
+    "path": "src/app/gamma/x.py",
+    "source": "from .inner import G\n",
+    "expect": null
+  },
+  {
+    "name": "external package with a similar name",
+    "path": "src/app/alpha/x.py",
+    "source": "import gamma\nimport json\n",
+    "expect": null
+  }
+]
